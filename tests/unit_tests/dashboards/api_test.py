@@ -22,9 +22,21 @@ import pytest
 from superset.dashboards.schemas import DashboardGetResponseSchema
 
 
+def _mock_with_item_access(**kwargs: object) -> MagicMock:
+    """Create a MagicMock whose ``__getitem__`` falls back to ``getattr``.
+
+    Marshmallow 4's ``get_value`` tries ``obj[key]`` before ``getattr(obj, key)``.
+    Plain MagicMock supports ``__getitem__`` but returns a *new* MagicMock instead
+    of the explicitly-set attribute, so we override it here.
+    """
+    mock = MagicMock(**kwargs)
+    mock.__getitem__ = lambda self, key: getattr(self, key)
+    return mock
+
+
 @pytest.fixture
 def mock_dashboard() -> MagicMock:
-    dash = MagicMock()
+    dash = _mock_with_item_access()
     dash.id = 1
     dash.slug = "test-slug"
     dash.url = "/superset/dashboard/test-slug/"
@@ -38,10 +50,10 @@ def mock_dashboard() -> MagicMock:
     dash.certified_by = None
     dash.certification_details = None
     dash.changed_by_name = "admin"
-    dash.changed_by = MagicMock(id=1, first_name="admin", last_name="user")
+    dash.changed_by = _mock_with_item_access(id=1, first_name="admin", last_name="user")
     dash.changed_on = None
     dash.changed_on_humanized = "2 days ago"
-    dash.created_by = MagicMock(id=1, first_name="admin", last_name="user")
+    dash.created_by = _mock_with_item_access(id=1, first_name="admin", last_name="user")
     dash.created_on_humanized = "5 days ago"
     dash.charts = []
     dash.owners = []

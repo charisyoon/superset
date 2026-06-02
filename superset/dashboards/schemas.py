@@ -115,7 +115,7 @@ def validate_json_metadata(value: Union[bytes, bytearray, str]) -> None:
         raise ValidationError(errors)
 
 
-class SharedLabelsColorsField(fields.Field):
+class SharedLabelsColorsField(fields.Field[list[str]]):
     """
     A custom field that accepts either a list of strings or a dictionary.
     """

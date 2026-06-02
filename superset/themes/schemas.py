@@ -16,7 +16,7 @@
 # under the License.
 from typing import Any
 
-from marshmallow import fields, Schema, validates, ValidationError
+from marshmallow import fields, post_load, Schema, validates, ValidationError
 
 from superset.themes.utils import (
     is_valid_theme,
@@ -54,7 +54,7 @@ class ImportV1ThemeSchema(Schema):
     version = fields.String(required=True)
 
     @validates("json_data")
-    def validate_json_data(self, value: dict[str, Any]) -> None:
+    def validate_json_data(self, value: dict[str, Any], **kwargs: Any) -> None:
         # Convert dict to JSON string for validation
         if isinstance(value, dict):
             json_str = json.dumps(value)
@@ -70,14 +70,10 @@ class ImportV1ThemeSchema(Schema):
         # Sanitize and validate the theme configuration
         sanitized_config = _sanitize_and_validate_theme_config(theme_config)
 
-        # Update the field with sanitized content for import
-        if sanitized_config != theme_config:
-            # Update the original value with sanitized content
-            if isinstance(value, dict):
-                value.clear()
-                value.update(sanitized_config)
-            else:
-                self.context["sanitized_json_data"] = json.dumps(sanitized_config)
+        # Update the original dict value with sanitized content for import
+        if sanitized_config != theme_config and isinstance(value, dict):
+            value.clear()
+            value.update(sanitized_config)
 
 
 class ThemePostSchema(Schema):
@@ -85,26 +81,28 @@ class ThemePostSchema(Schema):
     json_data = fields.String(required=True, allow_none=False)
 
     @validates("theme_name")
-    def validate_theme_name(self, value: str) -> None:
+    def validate_theme_name(self, value: str, **kwargs: Any) -> None:
         if not value or not value.strip():
             raise ValidationError("Theme name cannot be empty.")
 
     @validates("json_data")
-    def validate_and_sanitize_json_data(self, value: str) -> None:
-        # Parse JSON
+    def validate_and_sanitize_json_data(self, value: str, **kwargs: Any) -> None:
         try:
             theme_config = json.loads(value) if isinstance(value, str) else value
         except (TypeError, json.JSONDecodeError) as ex:
             raise ValidationError("Invalid JSON configuration") from ex
 
-        # Sanitize and validate the theme configuration
-        sanitized_config = _sanitize_and_validate_theme_config(theme_config)
+        _sanitize_and_validate_theme_config(theme_config)
 
-        # Update the field with sanitized content
-        # Note: This modifies the input data to ensure sanitized content is stored
-        if sanitized_config != theme_config:
-            # Re-serialize the sanitized config
-            self.context["sanitized_json_data"] = json.dumps(sanitized_config)
+    @post_load
+    def sanitize_json_data(self, data: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
+        try:
+            theme_config = json.loads(data["json_data"])
+        except (TypeError, json.JSONDecodeError, KeyError):
+            return data
+        sanitized = _sanitize_and_validate_theme_config(theme_config)
+        data["json_data"] = json.dumps(sanitized)
+        return data
 
 
 class ThemePutSchema(Schema):
@@ -112,26 +110,28 @@ class ThemePutSchema(Schema):
     json_data = fields.String(required=True, allow_none=False)
 
     @validates("theme_name")
-    def validate_theme_name(self, value: str) -> None:
+    def validate_theme_name(self, value: str, **kwargs: Any) -> None:
         if not value or not value.strip():
             raise ValidationError("Theme name cannot be empty.")
 
     @validates("json_data")
-    def validate_and_sanitize_json_data(self, value: str) -> None:
-        # Parse JSON
+    def validate_and_sanitize_json_data(self, value: str, **kwargs: Any) -> None:
         try:
             theme_config = json.loads(value) if isinstance(value, str) else value
         except (TypeError, json.JSONDecodeError) as ex:
             raise ValidationError("Invalid JSON configuration") from ex
 
-        # Sanitize and validate the theme configuration
-        sanitized_config = _sanitize_and_validate_theme_config(theme_config)
+        _sanitize_and_validate_theme_config(theme_config)
 
-        # Update the field with sanitized content
-        # Note: This modifies the input data to ensure sanitized content is stored
-        if sanitized_config != theme_config:
-            # Re-serialize the sanitized config
-            self.context["sanitized_json_data"] = json.dumps(sanitized_config)
+    @post_load
+    def sanitize_json_data(self, data: dict[str, Any], **kwargs: Any) -> dict[str, Any]:
+        try:
+            theme_config = json.loads(data["json_data"])
+        except (TypeError, json.JSONDecodeError, KeyError):
+            return data
+        sanitized = _sanitize_and_validate_theme_config(theme_config)
+        data["json_data"] = json.dumps(sanitized)
+        return data
 
 
 openapi_spec_methods_override = {

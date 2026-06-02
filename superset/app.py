@@ -41,6 +41,9 @@ from superset.extensions.local_extensions_watcher import (
     start_local_extensions_watcher_thread,
 )
 from superset.initialization import SupersetAppInitializer
+from superset.marshmallow_compat import patch_marshmallow_for_fab
+
+patch_marshmallow_for_fab()
 
 logger = logging.getLogger(__name__)
 
