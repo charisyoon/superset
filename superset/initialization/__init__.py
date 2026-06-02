@@ -871,6 +871,12 @@ class SupersetAppInitializer:  # pylint: disable=too-many-public-methods
                  See [4565] in UPDATING.md"""
             )
 
+        from superset.utils.marshmallow_compat import (
+            patch_flask_appbuilder_marshmallow4,
+        )
+
+        patch_flask_appbuilder_marshmallow4()
+
         appbuilder.indexview = SupersetIndexView
         appbuilder.security_manager_class = custom_sm
         appbuilder.init_app(self.superset_app, db.session)
