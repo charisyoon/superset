@@ -214,6 +214,9 @@ class ThemeSchema(Schema):
 
 
 class DashboardGetResponseSchema(Schema):
+    def get_attribute(self, obj: Any, attr: str, default: Any) -> Any:
+        return getattr(obj, attr, default)
+
     id = fields.Int()
     slug = fields.String()
     url = fields.String()
@@ -555,6 +558,6 @@ class CacheScreenshotSchema(Schema):
     activeTabs = fields.List(fields.Str(), required=False)  # noqa: N815
     anchor = fields.Str(required=False)
     urlParams = fields.List(  # noqa: N815
-        fields.List(fields.Str(), validate=lambda x: len(x) == 2), required=False
+        fields.List(fields.Str(), validate=Length(equal=2)), required=False
     )
     permalinkKey = fields.Str(required=False)  # noqa: N815
